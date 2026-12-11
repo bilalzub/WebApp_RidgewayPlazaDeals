@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ridgeway Plaza Deals — Walk-In Flyers & AI Deal Finder</title>
+  <!-- Tailwind CSS for responsive mobile-first layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font for crisp modern readability -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            plaza: {
+              ink: '#0F172A',
+              slate: '#475569',
+              bg: '#F8FAFC',
+              card: '#FFFFFF',
+              accent: '#0D9488',
+              accentDark: '#0F766E',
+              warm: '#EA580C',
+              warmSoft: '#FFF7ED',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Smooth subtle scrollbars and touch feedback */
+    body {
+      background-color: #F8FAFC;
+      color: #0F172A;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(8px) scale(0.99); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop {
+      animation: popIn 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 pb-12">
+
+  <!-- Top Navigation & Context Bar -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/90">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-teal-600 text-white flex items-center justify-center shadow-sm shrink-0 font-extrabold text-lg">
+          R
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-bold text-base sm:text-lg tracking-tight text-slate-900 truncate">
+              Ridgeway Plaza Deals
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-teal-50 text-teal-700 border border-teal-200/70">
+              Walk-In Only
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 truncate">
+            Mississauga, ON · Fresh weekly flyers · $0 commission
+          </p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher: Deals Feed vs Business Portal -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/80 shrink-0" aria-label="App Views">
+        <button
+          id="nav-deals-btn"
+          type="button"
+          onclick="switchView('deals')"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-xs"
+        >
+          Deals Feed
+        </button>
+        <button
+          id="nav-portal-btn"
+          type="button"
+          onclick="switchView('portal')"
+          class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900"
+        >
+          Business Portal
+        </button>
+      </nav>
+    </div>
+
+    <!-- Prominent Business Sign-Up Banner -->
+    <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 text-white">
+      <div class="max-w-3xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
+        <button
+          type="button"
+          onclick="openSignupModal()"
+          class="w-full flex items-center justify-between gap-2 text-left group py-0.5"
+        >
+          <span class="text-xs sm:text-sm font-extrabold tracking-wide uppercase flex items-center gap-2">
+            <span class="inline-block w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            ARE YOU A BUSINESS LOOKING TO SIGN UP?
+          </span>
+          <span class="inline-flex items-center gap-1 text-xs font-bold bg-white/20 group-hover:bg-white/30 px-2.5 py-1 rounded-lg transition shrink-0">
+            Verify &amp; Join →
+          </span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Notification Banner (replaces browser alerts) -->
+  <div id="toast-banner" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%]">
+    <div id="toast-inner" class="bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium flex items-center justify-between gap-3">
+      <span id="toast-message"></span>
+      <button type="button" onclick="hideToast()" class="text-slate-300 hover:text-white font-bold px-1">✕</button>
+    </div>
+  </div>
+
+  <!-- Main Container -->
+  <main class="max-w-3xl w-full mx-auto px-4 pt-5 space-y-6 flex-1">
+
+    <!-- ==================== CUSTOMER DEALS VIEW ==================== -->
+    <section id="deals-view" class="space-y-6">
+
+      <!-- Quick Plaza Stats Strip -->
+      <div class="grid grid-cols-3 gap-2.5 sm:gap-3">
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-2xs">
+          <div class="text-[11px] font-medium text-slate-500">Active Stores</div>
+          <div id="stat-stores" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">6</div>
+          <div class="text-[10px] text-teal-700 font-medium">1 main flyer / store</div>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-2xs">
+          <div class="text-[11px] font-medium text-slate-500">Walk-In Perks</div>
+          <div class="text-lg sm:text-xl font-extrabold text-slate-900 mt-0.5">100% Free</div>
+          <div class="text-[10px] text-slate-500 font-medium">No ordering fees</div>
+        </div>
+        <div class="bg-white border border-slate-200/80 rounded-2xl p-3 shadow-2xs">
+          <div class="text-[11px] font-medium text-slate-500">Flyer Lifespan</div>
+          <div class="text-lg sm:text-xl font-extrabold text-orange-600 mt-0.5">≤ 2 Wks</div>
+          <div class="text-[10px] text-slate-500 font-medium">Weekly/biweekly drops</div>
+        </div>
+      </div>
+
+      <!-- AI-Native Deal Finder Card -->
+      <div class="bg-white border border-teal-200/80 rounded-3xl p-4 sm:p-5 shadow-xs space-y-3.5">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
+              ✦ AI-Native Plaza Concierge
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-1.5">
+              What are you in the mood for at Ridgeway?
+            </h2>
+            <p class="text-xs text-slate-500">
+              Ask by mood, craving, item, or budget — e.g. "I'm here with $15, what's the best walk-in deal?"
+            </p>
+          </div>
+        </div>
+
+        <form onsubmit="handleAiSearch(event)" class="flex flex-col sm:flex-row gap-2">
+          <input
+            id="ai-prompt-input"
+            type="text"
+            placeholder="Try: 'I'm in the mood for chai' or 'under $15'..."
+            class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+          />
+          <div class="flex gap-2">
+            <button
+              type="submit"
+              id="ai-find-btn"
+              class="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition shadow-xs flex items-center justify-center gap-1.5"
+            >
+              <span>Find Deals</span>
+            </button>
+            <button
+              type="button"
+              id="ai-clear-btn"
+              onclick="clearAiFilter()"
+              class="hidden px-3 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold transition"
+            >
+              Reset
+            </button>
+          </div>
+        </form>
+
+        <!-- Quick Mood / Budget Chips -->
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="useQuickPrompt('I\'m in the mood for chai')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition border border-slate-200/70">
+            ☕ I'm in the mood for chai
+          </button>
+          <button type="button" onclick="useQuickPrompt('I\'m here with $15, what\'s the best deal?')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition border border-slate-200/70">
+            💵 I'm here with $15
+          </button>
+          <button type="button" onclick="useQuickPrompt('Looking for oud or attar perfume')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition border border-slate-200/70">
+            ✨ Looking for oud
+          </button>
+          <button type="button" onclick="useQuickPrompt('Dental checkup and x-ray promo')" class="px-3 py-1.5 rounded-full text-xs font-medium bg-slate-100 hover:bg-teal-50 hover:text-teal-800 text-slate-700 transition border border-slate-200/70">
+            🦷 Dental x-ray
+          </button>
+        </div>
+
+        <!-- AI Response Output Box -->
+        <div id="ai-response-box" class="hidden rounded-2xl bg-teal-50/80 border border-teal-200/80 p-3.5 text-xs sm:text-sm text-slate-800 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-teal-800 text-xs uppercase tracking-wide">AI Plaza Recommendation</span>
+            <span id="ai-mode-badge" class="text-[11px] font-medium text-teal-700"></span>
+          </div>
+          <p id="ai-response-text" class="leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- Deal Watch Alerts (Keyword Watcher) -->
+      <div class="bg-white border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-1.5">
+              <span>🔔 Deal Watch Alerts</span>
+            </h3>
+            <p class="text-xs text-slate-500">
+              Flag items you care about (like <span class="font-medium text-slate-700">sofas</span> or <span class="font-medium text-slate-700">oud</span>) to highlight matching flyers automatically.
+            </p>
+          </div>
+        </div>
+
+        <form onsubmit="addWatchKeyword(event)" class="flex gap-2">
+          <input
+            id="watch-keyword-input"
+            type="text"
+            placeholder="Add keyword (e.g., sofas, oud, chai)..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-xs sm:text-sm"
+          />
+          <button
+            type="submit"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs sm:text-sm transition shrink-0"
+          >
+            Watch
+          </button>
+        </form>
+
+        <div id="watch-chips-container" class="flex flex-wrap gap-2"></div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">
+            Featured Walk-In Flyers
+          </h2>
+          <span class="text-xs text-slate-500">1 featured flyer per store</span>
+        </div>
+        <div id="category-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Featured Deals Grid (1 Featured Flyer Per Store) -->
+      <div id="deals-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- Populated dynamically -->
+      </div>
+    </section>
+
+    <!-- ==================== BUSINESS PORTAL VIEW ==================== -->
+    <section id="portal-view" class="hidden space-y-6">
+
+      <!-- Active Merchant Header Card -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-full">
+            <span>✓ Verified Ridgeway Merchant</span>
+          </div>
+          <h2 id="portal-business-name" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1.5">
+            Karachi Chai &amp; Grill
+          </h2>
+          <p id="portal-business-meta" class="text-xs text-slate-500">
+            Unit 104, Ridgeway Plaza · Flat monthly flyer plan ($0 sales commission)
+          </p>
+        </div>
+        <div class="flex items-center gap-2">
+          <select
+            id="portal-merchant-switcher"
+            onchange="switchActiveMerchant(this.value)"
+            aria-label="Select Merchant Account"
+            class="px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs sm:text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+          ></select>
+          <button
+            type="button"
+            onclick="openSignupModal()"
+            class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs sm:text-sm font-semibold transition shrink-0"
+          >
+            + New Business
+          </button>
+        </div>
+      </div>
+
+      <!-- Merchant KPI Cards: Total Eyes & Thumbs-Up Likes -->
+      <div class="grid grid-cols-2 gap-3 sm:gap-4">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total "Eyes" (Views)</div>
+          <div id="portal-total-eyes" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          <div class="text-xs text-teal-700 font-medium mt-1">Increments live as shoppers open flyers</div>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+          <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Thumbs-Up Likes 👍</div>
+          <div id="portal-total-likes" class="text-2xl sm:text-3xl font-extrabold text-orange-600 mt-1">0</div>
+          <div class="text-xs text-slate-500 font-medium mt-1">Positive walk-in interest signal</div>
+        </div>
+      </div>
+
+      <!-- Flyer Guidelines & Max-2-Week Rule Banner -->
+      <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 text-xs sm:text-sm text-amber-950 space-y-1">
+        <div class="font-bold flex items-center gap-1.5">
+          <span>⏱️ Flyer Refresh &amp; Quality Rules</span>
+        </div>
+        <p class="text-amber-900/90">
+          Ads run for a maximum of <strong>2 weeks</strong> (weekly or biweekly refresh recommended) so Ridgeway shoppers always see fresh walk-in offers. Keep headlines punchy and limit to <strong>1 main flyer</strong> on the customer feed.
+        </p>
+      </div>
+
+      <!-- Publish / Update Featured Deal Form -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-4">
+        <div>
+          <h3 class="text-base sm:text-lg font-bold text-slate-900">Publish or Update Featured Walk-In Flyer</h3>
+          <p class="text-xs text-slate-500">
+            Sets your store's main flyer on the Ridgeway Plaza Deals feed (also adds to your store's extra offers list).
+          </p>
+        </div>
+
+        <form onsubmit="handlePublishDeal(event)" class="space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Deal Headline *</label>
+              <input
+                id="deal-title-input"
+                type="text"
+                required
+                placeholder="e.g., 2x Karak Chai + 2x Aloo Samosa"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+              />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Walk-In Price / Offer Tag *</label>
+              <input
+                id="deal-price-input"
+                type="text"
+                required
+                placeholder="e.g., $9.99 Walk-In"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+              />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+              <select
+                id="deal-category-input"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+              >
+                <option value="Chai">Chai</option>
+                <option value="Food">Food</option>
+                <option value="Desserts">Desserts</option>
+                <option value="Clothing">Clothing</option>
+                <option value="Oud & Perfume">Oud &amp; Perfume</option>
+                <option value="Dental & Services">Dental &amp; Services</option>
+                <option value="Home & Furniture">Home &amp; Furniture</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Run Duration (Max 14 Days) *</label>
+              <select
+                id="deal-duration-input"
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+              >
+                <option value="7">7 Days (Weekly Refresh)</option>
+                <option value="14" selected>14 Days (Max 2-Week Cap)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Flyer Details (Walk-In Terms &amp; Vibe) *</label>
+            <textarea
+              id="deal-desc-input"
+              rows="2"
+              required
+              placeholder="Mention in-store redemption, mood/vibe, or bundle details..."
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+            ></textarea>
+          </div>
+
+          <div class="flex items-center justify-end gap-2 pt-1">
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition shadow-xs"
+            >
+              Publish Live Flyer
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Merchant Ads Performance Table -->
+      <div class="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-2xs space-y-3">
+        <h3 class="text-base font-bold text-slate-900">Your Flyers Performance</h3>
+        <div id="portal-deals-list" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== STORE SUB-PAGE MODAL (Additional Offers) ==================== -->
+  <div id="store-modal" class="fixed inset-0 z-40 hidden bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[88vh] overflow-y-auto p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span id="store-modal-category" class="text-[11px] font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full"></span>
+          <h3 id="store-modal-name" class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1"></h3>
+          <p id="store-modal-unit" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" onclick="closeStoreModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <p id="store-modal-bio" class="text-xs sm:text-sm text-slate-600"></p>
+
+      <div class="space-y-2.5">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">More Offers From This Store</h4>
+        <div id="store-modal-offers" class="space-y-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BUSINESS VERIFICATION & SIGNUP MODAL ==================== -->
+  <div id="signup-modal" class="fixed inset-0 z-50 hidden bg-slate-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4 animate-pop">
+      <div class="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-orange-700 bg-orange-50 px-2.5 py-0.5 rounded-full">
+            Ridgeway Plaza Merchant Onboarding
+          </span>
+          <h3 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">
+            Business Verification &amp; Sign-Up
+          </h3>
+          <p class="text-xs text-slate-500">
+            Verify your Ridgeway Plaza unit to launch your walk-in flyer portal.
+          </p>
+        </div>
+        <button type="button" onclick="closeSignupModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+
+      <!-- Step 1: Business Details & Send Code -->
+      <form id="signup-step-1" onsubmit="handleSendVerificationCode(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Business Name *</label>
+          <input
+            id="biz-name-input"
+            type="text"
+            required
+            placeholder="e.g., Royal Oud & Attar"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Ridgeway Plaza Unit / Address *</label>
+            <input
+              id="biz-unit-input"
+              type="text"
+              required
+              placeholder="e.g., Unit 112, Ridgeway Dr"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Primary Category *</label>
+            <select
+              id="biz-category-input"
+              class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+            >
+              <option value="Oud & Perfume">Oud &amp; Perfume</option>
+              <option value="Chai">Chai</option>
+              <option value="Food">Food</option>
+              <option value="Desserts">Desserts</option>
+              <option value="Clothing">Clothing</option>
+              <option value="Dental & Services">Dental &amp; Services</option>
+              <option value="Home & Furniture">Home &amp; Furniture</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Owner / Manager Contact (Email or Phone) *</label>
+          <input
+            id="biz-contact-input"
+            type="text"
+            required
+            placeholder="owner@ridgewaystore.ca or (905) 555-0194"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-orange-500 text-sm"
+          />
+        </div>
+
+        <button
+          type="submit"
+          class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm transition shadow-xs"
+        >
+          Send Plaza Verification Code
+        </button>
+      </form>
+
+      <!-- Step 2: Enter 6-Digit Verification Code -->
+      <form id="signup-step-2" onsubmit="handleCompleteVerification(event)" class="hidden space-y-3">
+        <div class="rounded-2xl bg-teal-50 border border-teal-200 p-3 text-xs text-teal-900">
+          Verification code sent! For this prototype, use code <strong id="demo-otp-code" class="font-mono text-sm">482910</strong> (or enter any 6 digits).
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">6-Digit Verification Code *</label>
+          <input
+            id="biz-otp-input"
+            type="text"
+            maxlength="6"
+            required
+            placeholder="482910"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500 text-base font-mono tracking-widest text-center"
+          />
+        </div>
+
+        <div class="flex gap-2">
+          <button
+            type="button"
+            onclick="resetSignupStep1()"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-xs sm:text-sm hover:bg-slate-50"
+          >
+            Back
+          </button>
+          <button
+            type="submit"
+            class="flex-1 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm transition shadow-xs"
+          >
+            Verify &amp; Open Business Portal
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. APPLICATION STATE & SAMPLE RIDGEWAY PLAZA DATA
+    // =========================================================================
+    const CATEGORIES = [
+      'All',
+      'Chai',
+      'Food',
+      'Desserts',
+      'Clothing',
+      'Oud & Perfume',
+      'Dental & Services',
+      'Home & Furniture',
+    ];
+
+    // Stores & deals: each store has one primary featured flyer on the main feed
+    // plus optional extra offers visible inside the "View Store" sub-page modal.
+    let deals = [
+      {
+        id: 'deal-chai-1',
+        merchantId: 'm-karachi-chai',
+        storeName: 'Karachi Chai & Grill',
+        unit: 'Unit 104, Ridgeway Plaza',
+        category: 'Chai',
+        title: '2x Karak Chai + 2x Crispy Samosa Walk-In Combo',
+        priceLabel: '$8.99',
+        numericPrice: 8.99,
+        description: 'Freshly brewed cardamom karak chai paired with hot walk-in samosas. Great afternoon hangout stop.',
+        daysLeft: 6,
+        eyes: 248,
+        likes: 64,
+        likedByUser: false,
+        visualBg: 'from-amber-100 via-orange-50 to-amber-200',
+        emoji: '☕',
+        extraOffers: [
+          { title: 'Late Night Masala Chai + Bun Kabab', priceLabel: '$11.50', note: 'Valid after 7 PM walk-in' },
+          { title: 'Group of 4 Chai Pitcher Special', priceLabel: '$14.99', note: 'In-store seating only' },
+        ],
+      },
+      {
+        id: 'deal-oud-1',
+        merchantId: 'm-noor-oud',
+        storeName: 'Noor Oud & Attar House',
+        unit: 'Unit 118, Ridgeway Plaza',
+        category: 'Oud & Perfume',
+        title: '3x Tola Oil Sample Flight + 10% Off Full Bottle',
+        priceLabel: '$12.00',
+        numericPrice: 12.00,
+        description: 'Experience Cambodian oud, white musk, and taif rose oils in person with guided scent pairing.',
+        daysLeft: 11,
+        eyes: 173,
+        likes: 49,
+        likedByUser: false,
+        visualBg: 'from-purple-100 via-fuchsia-50 to-amber-100',
+        emoji: '✨',
+        extraOffers: [
+          { title: 'Complimentary Scent Blotter & Oud Discovery', priceLabel: 'Free Walk-In', note: 'No purchase required' },
+        ],
+      },
+      {
+        id: 'deal-dental-1',
+        merchantId: 'm-ridgeway-dental',
+        storeName: 'Ridgeway Smiles Dental',
+        unit: 'Suite 202, Ridgeway Plaza',
+        category: 'Dental & Services',
+        title: 'New Patient Walk-In Exam, Digital X-Ray & Consult',
+        priceLabel: '$79 Promo',
+        numericPrice: 79,
+        description: 'Comprehensive checkup and digital dental x-ray for walk-in or same-week plaza visitors.',
+        daysLeft: 13,
+        eyes: 132,
+        likes: 37,
+        likedByUser: false,
+        visualBg: 'from-sky-100 via-cyan-50 to-teal-100',
+        emoji: '🦷',
+        extraOffers: [
+          { title: 'Walk-In Consultation & Shade Check', priceLabel: 'Complimentary', note: 'Ask front desk for flyer perk' },
+        ],
+      },
+      {
+        id: 'deal-fashion-1',
+        merchantId: 'm-velvet-thread',
+        storeName: 'Velvet & Thread Menswear',
+        unit: 'Unit 109, Ridgeway Plaza',
+        category: 'Clothing',
+        title: 'Walk-In Oversized Tees & Streetwear 2-for-$35',
+        priceLabel: '$35 / 2 pcs',
+        numericPrice: 35,
+        description: 'Heavyweight cotton tees and relaxed fits available right on the rack for Ridgeway shoppers.',
+        daysLeft: 9,
+        eyes: 196,
+        likes: 53,
+        likedByUser: false,
+        visualBg: 'from-slate-200 via-zinc-100 to-stone-200',
+        emoji: '👕',
+        extraOffers: [
+          { title: 'Walk-In Accessory Add-On', priceLabel: '$14.00', note: 'Caps & crew socks in-store' },
+        ],
+      },
+      {
+        id: 'deal-dessert-1',
+        merchantId: 'm-kulfi-lab',
+        storeName: 'Kulfi & Gelato Bar',
+        unit: 'Unit 121, Ridgeway Plaza',
+        category: 'Desserts',
+        title: 'Pistachio Kulfi Falooda + Mini Waffle Bite',
+        priceLabel: '$9.50',
+        numericPrice: 9.50,
+        description: 'Creamy roasted pistachio kulfi topped with rose vermicelli and warm waffle crisp for walk-in guests.',
+        daysLeft: 5,
+        eyes: 289,
+        likes: 88,
+        likedByUser: false,
+        visualBg: 'from-rose-100 via-pink-50 to-orange-100',
+        emoji: '🍨',
+        extraOffers: [
+          { title: 'Double Scoop Walk-In Cup', priceLabel: '$7.25', note: 'Choose any two classic flavors' },
+        ],
+      },
+      {
+        id: 'deal-home-1',
+        merchantId: 'm-haven-living',
+        storeName: 'Haven Sofa & Home Studio',
+        unit: 'Unit 210, Ridgeway Plaza',
+        category: 'Home & Furniture',
+        title: 'Showroom Accent Sofas & Bouclé Poufs Up to $150 Off',
+        priceLabel: 'From $14.99 Cushion',
+        numericPrice: 14.99,
+        description: 'Test fabric swatches and modular sofas in person at Ridgeway. Throw cushions start at $14.99.',
+        daysLeft: 14,
+        eyes: 118,
+        likes: 31,
+        likedByUser: false,
+        visualBg: 'from-emerald-100 via-teal-50 to-stone-100',
+        emoji: '🛋️',
+        extraOffers: [
+          { title: 'Fabric Swatch Kit & Living Room Layout Tip', priceLabel: 'Free Walk-In', note: 'Take home sofa fabric samples' },
+        ],
+      },
+    ];
+
+    let merchants = [
+      { id: 'm-karachi-chai', name: 'Karachi Chai & Grill', unit: 'Unit 104, Ridgeway Plaza', category: 'Chai', verified: true },
+      { id: 'm-noor-oud', name: 'Noor Oud & Attar House', unit: 'Unit 118, Ridgeway Plaza', category: 'Oud & Perfume', verified: true },
+      { id: 'm-ridgeway-dental', name: 'Ridgeway Smiles Dental', unit: 'Suite 202, Ridgeway Plaza', category: 'Dental & Services', verified: true },
+      { id: 'm-velvet-thread', name: 'Velvet & Thread Menswear', unit: 'Unit 109, Ridgeway Plaza', category: 'Clothing', verified: true },
+      { id: 'm-kulfi-lab', name: 'Kulfi & Gelato Bar', unit: 'Unit 121, Ridgeway Plaza', category: 'Desserts', verified: true },
+      { id: 'm-haven-living', name: 'Haven Sofa & Home Studio', unit: 'Unit 210, Ridgeway Plaza', category: 'Home & Furniture', verified: true },
+    ];
+
+    let activeMerchantId = 'm-karachi-chai';
+    let selectedCategory = 'All';
+    let watchKeywords = ['sofas', 'oud'];
+    let aiMatchedDealIds = null; // null means no AI filter active; array means filtered by AI
+    let pendingSignupDraft = null;
+    let toastTimeout = null;
+
+    // =========================================================================
+    // 2. TOAST & NAVIGATION HELPERS
+    // =========================================================================
+    function showToast(message) {
+      const banner = document.getElementById('toast-banner');
+      const msgEl = document.getElementById('toast-message');
+      msgEl.textContent = message;
+      banner.classList.remove('hidden');
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3400);
+    }
+
+    function hideToast() {
+      document.getElementById('toast-banner').classList.add('hidden');
+    }
+
+    function switchView(viewName) {
+      const dealsView = document.getElementById('deals-view');
+      const portalView = document.getElementById('portal-view');
+      const navDealsBtn = document.getElementById('nav-deals-btn');
+      const navPortalBtn = document.getElementById('nav-portal-btn');
+
+      if (viewName === 'portal') {
+        dealsView.classList.add('hidden');
+        portalView.classList.remove('hidden');
+        navPortalBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-xs';
+        navDealsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        renderPortal();
+      } else {
+        portalView.classList.add('hidden');
+        dealsView.classList.remove('hidden');
+        navDealsBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-xs';
+        navPortalBtn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition text-slate-600 hover:text-slate-900';
+        renderDealsFeed();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // =========================================================================
+    // 3. WATCH ALERTS & CATEGORY RENDERING
+    // =========================================================================
+    function addWatchKeyword(event) {
+      event.preventDefault();
+      const input = document.getElementById('watch-keyword-input');
+      const cleaned = input.value.trim().toLowerCase();
+      if (!cleaned) return;
+      if (!watchKeywords.includes(cleaned)) {
+        watchKeywords.push(cleaned);
+        showToast(`Watching for "${cleaned}" deals across Ridgeway Plaza`);
+      }
+      input.value = '';
+      renderWatchChips();
+      renderDealsFeed();
+    }
+
+    function removeWatchKeyword(keyword) {
+      watchKeywords = watchKeywords.filter((k) => k !== keyword);
+      renderWatchChips();
+      renderDealsFeed();
+    }
+
+    function renderWatchChips() {
+      const container = document.getElementById('watch-chips-container');
+      if (watchKeywords.length === 0) {
+        container.innerHTML = `<span class="text-xs text-slate-400">No watch keywords active yet.</span>`;
+        return;
+      }
+      container.innerHTML = watchKeywords
+        .map(
+          (kw) => `
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-800 border border-orange-200">
+            <span>🔔 ${escapeHtml(kw)}</span>
+            <button type="button" onclick="removeWatchKeyword('${escapeJs(kw)}')" class="text-orange-600 hover:text-orange-950 font-bold" aria-label="Remove ${escapeHtml(kw)}">
+              ×
+            </button>
+          </span>`
+        )
+        .join('');
+    }
+
+    function getMatchedWatchKeywords(deal) {
+      const haystack = `${deal.storeName} ${deal.category} ${deal.title} ${deal.description} ${deal.priceLabel}`.toLowerCase();
+      return watchKeywords.filter((kw) => haystack.includes(kw.toLowerCase()));
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderDealsFeed();
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('category-pills');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const active = selectedCategory === cat;
+        return `
+          <button
+            type="button"
+            onclick="selectCategory('${escapeJs(cat)}')"
+            class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition border ${
+              active
+                ? 'bg-slate-900 text-white border-slate-900 shadow-2xs'
+                : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300 hover:text-slate-900'
+            }"
+          >
+            ${escapeHtml(cat)}
+          </button>`;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. CUSTOMER DEALS FEED (1 Featured Deal Per Store, Eyes, Thumbs-Up Only)
+    // =========================================================================
+    function getOneFeaturedDealPerStore() {
+      // Keeps the main feed uncluttered by showing the latest featured flyer per merchant
+      const mapByMerchant = new Map();
+      for (const d of deals) {
+        mapByMerchant.set(d.merchantId, d);
+      }
+      return Array.from(mapByMerchant.values());
+    }
+
+    function renderDealsFeed() {
+      const grid = document.getElementById('deals-grid');
+      document.getElementById('stat-stores').textContent = String(merchants.length);
+
+      let list = getOneFeaturedDealPerStore();
+
+      if (selectedCategory !== 'All') {
+        list = list.filter((d) => d.category === selectedCategory);
+      }
+
+      if (Array.isArray(aiMatchedDealIds)) {
+        list = list.filter((d) => aiMatchedDealIds.includes(d.id));
+      }
+
+      if (list.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white border border-slate-200 rounded-3xl p-8 text-center space-y-2">
+            <p class="text-sm font-bold text-slate-800">No walk-in flyers match that filter right now</p>
+            <p class="text-xs text-slate-500">Try clearing your AI search or switching categories.</p>
+            <button type="button" onclick="clearAiFilter(); selectCategory('All');" class="mt-2 px-4 py-2 rounded-xl bg-teal-600 text-white text-xs font-semibold">
+              Show All Ridgeway Flyers
+            </button>
+          </div>`;
+        return;
+      }
+
+      grid.innerHTML = list
+        .map((deal) => {
+          const matchedWatches = getMatchedWatchKeywords(deal);
+          const isWatched = matchedWatches.length > 0;
+          const likeBtnStyle = deal.likedByUser
+            ? 'bg-teal-600 text-white border-teal-600'
+            : 'bg-slate-50 hover:bg-teal-50 text-slate-700 border-slate-200';
+
+          return `
+            <article
+              onclick="inspectDeal('${escapeJs(deal.id)}')"
+              class="cursor-pointer bg-white rounded-3xl border ${
+                isWatched ? 'border-orange-400 ring-2 ring-orange-200/80' : 'border-slate-200/85'
+              } overflow-hidden shadow-2xs hover:shadow-md transition flex flex-col justify-between animate-pop"
+            >
+              <div>
+                <!-- Clean Visual Header -->
+                <div class="relative h-36 bg-gradient-to-br ${deal.visualBg} flex items-center justify-center p-4">
+                  <span class="text-5xl select-none drop-shadow-xs" aria-hidden="true">${deal.emoji}</span>
+
+                  <!-- Expiration Badge (Max 2-week / weekly-biweekly refresh) -->
+                  <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-bold bg-white/95 text-slate-800 shadow-2xs border border-slate-200/60">
+                    ⏳ Ends in ${deal.daysLeft}d · ≤2wk flyer
+                  </span>
+
+                  <!-- Price Tag -->
+                  <span class="absolute bottom-3 right-3 px-3 py-1 rounded-xl text-xs sm:text-sm font-extrabold bg-slate-900 text-white shadow-xs">
+                    ${escapeHtml(deal.priceLabel)}
+                  </span>
+                </div>
+
+                <!-- Card Body -->
+                <div class="p-4 space-y-2">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-teal-700 truncate">${escapeHtml(deal.storeName)}</span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 shrink-0">
+                      ${escapeHtml(deal.category)}
+                    </span>
+                  </div>
+
+                  <h3 class="font-bold text-sm sm:text-base text-slate-900 leading-snug">
+                    ${escapeHtml(deal.title)}
+                  </h3>
+
+                  <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    ${escapeHtml(deal.description)}
+                  </p>
+
+                  ${
+                    isWatched
+                      ? `<div class="pt-1">
+                          <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-800">
+                            🔔 Watch Match: ${escapeHtml(matchedWatches.join(', '))}
+                          </span>
+                        </div>`
+                      : ''
+                  }
+                </div>
+              </div>
+
+              <!-- Footer: Eyes Count, Thumbs-Up Only, View Store -->
+              <div
+                onclick="event.stopPropagation()"
+                class="px-4 py-3 bg-slate-50/80 border-t border-slate-100 flex items-center justify-between gap-2"
+              >
+                <div class="flex items-center gap-2">
+                  <!-- Eyes (Views) Counter -->
+                  <span title="Total views (eyes)" class="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/80">
+                    <span>👁️</span>
+                    <span id="eyes-${deal.id}">${deal.eyes}</span>
+                  </span>
+
+                  <!-- Thumbs-Up Only Button (Explicitly NO dislike button) -->
+                  <button
+                    type="button"
+                    onclick="toggleThumbsUp('${escapeJs(deal.id)}')"
+                    aria-label="Thumbs up ${escapeHtml(deal.title)}"
+                    class="inline-flex items-center gap-1 text-xs font-bold px-2.5 py-1.5 rounded-xl border transition ${likeBtnStyle}"
+                  >
+                    <span>👍</span>
+                    <span>${deal.likes}</span>
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onclick="openStoreModal('${escapeJs(deal.merchantId)}', '${escapeJs(deal.id)}')"
+                  class="text-xs font-bold text-teal-700 hover:text-teal-900 px-2.5 py-1.5 rounded-xl hover:bg-teal-50 transition"
+                >
+                  View Store →
+                </button>
+              </div>
+            </article>`;
+        })
+        .join('');
+    }
+
+    function incrementEyes(dealId) {
+      const target = deals.find((d) => d.id === dealId);
+      if (target) {
+        target.eyes += 1;
+        const el = document.getElementById(`eyes-${dealId}`);
+        if (el) el.textContent = String(target.eyes);
+      }
+    }
+
+    function inspectDeal(dealId) {
+      incrementEyes(dealId);
+      const target = deals.find((d) => d.id === dealId);
+      if (target) {
+        showToast(`${target.storeName}: ${target.title} (${target.priceLabel})`);
+      }
+    }
+
+    function toggleThumbsUp(dealId) {
+      const target = deals.find((d) => d.id === dealId);
+      if (!target) return;
+      if (!target.likedByUser) {
+        target.likes += 1;
+        target.likedByUser = true;
+        showToast(`Liked "${target.title}" 👍`);
+      } else {
+        target.likes = Math.max(0, target.likes - 1);
+        target.likedByUser = false;
+      }
+      renderDealsFeed();
+    }
+
+    // =========================================================================
+    // 5. STORE SUB-PAGE MODAL (Additional Offers Per Store)
+    // =========================================================================
+    function openStoreModal(merchantId, primaryDealId) {
+      if (primaryDealId) incrementEyes(primaryDealId);
+      const merchant = merchants.find((m) => m.id === merchantId);
+      const storeDeals = deals.filter((d) => d.merchantId === merchantId);
+      if (!merchant || storeDeals.length === 0) return;
+
+      const latestDeal = storeDeals[storeDeals.length - 1];
+      document.getElementById('store-modal-category').textContent = merchant.category;
+      document.getElementById('store-modal-name').textContent = merchant.name;
+      document.getElementById('store-modal-unit').textContent = `${merchant.unit} · Walk-In Only`;
+      document.getElementById('store-modal-bio').textContent =
+        `Browse additional in-store flyers from ${merchant.name}. No delivery markups or platform commissions.`;
+
+      const extras = latestDeal.extraOffers || [];
+      const offersHtml = [
+        ...storeDeals.map(
+          (d) => `
+          <div class="p-3.5 rounded-2xl border border-teal-200 bg-teal-50/50 flex items-center justify-between gap-3">
+            <div>
+              <span class="text-[10px] font-bold uppercase text-teal-700">Main Flyer · ${d.daysLeft}d left</span>
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(d.title)}</div>
+              <div class="text-xs text-slate-600">${escapeHtml(d.description)}</div>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-lg bg-slate-900 text-white shrink-0">${escapeHtml(d.priceLabel)}</span>
+          </div>`
+        ),
+        ...extras.map(
+          (ex) => `
+          <div class="p-3.5 rounded-2xl border border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(ex.title)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(ex.note || 'Walk-in offer')}</div>
+            </div>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-800 shrink-0">${escapeHtml(ex.priceLabel)}</span>
+          </div>`
+        ),
+      ].join('');
+
+      document.getElementById('store-modal-offers').innerHTML = offersHtml;
+      document.getElementById('store-modal').classList.remove('hidden');
+    }
+
+    function closeStoreModal() {
+      document.getElementById('store-modal').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 6. AI-NATIVE DEAL FINDER (Gemini API + Local Smart Fallback)
+    // =========================================================================
+    function useQuickPrompt(promptText) {
+      document.getElementById('ai-prompt-input').value = promptText;
+      runAiConcierge(promptText);
+    }
+
+    function handleAiSearch(event) {
+      event.preventDefault();
+      const promptText = document.getElementById('ai-prompt-input').value.trim();
+      if (!promptText) return;
+      runAiConcierge(promptText);
+    }
+
+    function clearAiFilter() {
+      aiMatchedDealIds = null;
+      document.getElementById('ai-prompt-input').value = '';
+      document.getElementById('ai-response-box').classList.add('hidden');
+      document.getElementById('ai-clear-btn').classList.add('hidden');
+      renderDealsFeed();
+    }
+
+    async function runAiConcierge(queryText) {
+      const responseBox = document.getElementById('ai-response-box');
+      const responseText = document.getElementById('ai-response-text');
+      const modeBadge = document.getElementById('ai-mode-badge');
+      const findBtn = document.getElementById('ai-find-btn');
+      const clearBtn = document.getElementById('ai-clear-btn');
+
+      responseBox.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+      responseText.textContent = 'Finding the best Ridgeway Plaza walk-in deals for your mood & budget...';
+      modeBadge.textContent = 'Thinking...';
+      findBtn.disabled = true;
+
+      const featuredDeals = getOneFeaturedDealPerStore();
+      const catalogSummary = featuredDeals.map((d) => ({
+        id: d.id,
+        store: d.storeName,
+        category: d.category,
+        title: d.title,
+        price: d.priceLabel,
+        numericPrice: d.numericPrice,
+        description: d.description,
+      }));
+
+      // Attempt Gemini API call if available in runtime
+      const apiKey = '';
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      try {
+        const payload = {
+          systemInstruction: {
+            parts: [
+              {
+                text: 'You are the Ridgeway Plaza Deals AI Concierge in Mississauga. Match the user mood, craving, or budget to the provided walk-in plaza deals. Return strict JSON with keys: matchedIds (array of deal id strings) and reply (concise 1-2 sentence helpful recommendation).',
+              },
+            ],
+          },
+          contents: [
+            {
+              parts: [
+                {
+                  text: `User query: "${queryText}"\nAvailable Ridgeway Plaza deals: ${JSON.stringify(catalogSummary)}`,
+                },
+              ],
+            },
+          ],
+          generationConfig: {
+            responseMimeType: 'application/json',
+          },
+        };
+
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+
+        if (!res.ok) throw new Error('Gemini API unavailable');
+        const data = await res.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        const parsed = JSON.parse(rawText);
+
+        if (Array.isArray(parsed.matchedIds) && parsed.matchedIds.length > 0) {
+          aiMatchedDealIds = parsed.matchedIds;
+          responseText.textContent = parsed.reply || 'Here are the best matching Ridgeway Plaza walk-in deals.';
+          modeBadge.textContent = 'Gemini AI';
+          renderDealsFeed();
+          findBtn.disabled = false;
+          return;
+        }
+        throw new Error('Empty Gemini match list');
+      } catch (_err) {
+        // Smart local fallback when offline or API key is not injected in standalone preview
+        const localResult = localSmartDealMatcher(queryText, featuredDeals);
+        aiMatchedDealIds = localResult.matchedIds;
+        responseText.textContent = localResult.reply;
+        modeBadge.textContent = 'Smart Plaza Match';
+        renderDealsFeed();
+        findBtn.disabled = false;
+      }
+    }
+
+    function localSmartDealMatcher(queryText, candidates) {
+      const q = queryText.toLowerCase();
+      const budgetMatch = q.match(/\$?\s*(\d+(?:\.\d{1,2})?)/);
+      const budget = budgetMatch ? parseFloat(budgetMatch[1]) : null;
+
+      let scored = candidates.map((d) => {
+        let score = 0;
+        const text = `${d.storeName} ${d.category} ${d.title} ${d.description}`.toLowerCase();
+
+        const keywords = q.split(/[^a-z0-9]+/).filter((w) => w.length > 2);
+        for (const kw of keywords) {
+          if (text.includes(kw)) score += 3;
+        }
+
+        // Mood & intent mappings
+        if ((q.includes('chai') || q.includes('tea') || q.includes('mood')) && text.includes('chai')) score += 6;
+        if ((q.includes('oud') || q.includes('perfume') || q.includes('scent') || q.includes('attar')) && text.includes('oud')) score += 6;
+        if ((q.includes('dental') || q.includes('dentist') || q.includes('x-ray') || q.includes('teeth')) && text.includes('dental')) score += 6;
+        if ((q.includes('sofa') || q.includes('couch') || q.includes('furniture') || q.includes('home')) && text.includes('sofa')) score += 6;
+        if ((q.includes('sweet') || q.includes('ice cream') || q.includes('dessert') || q.includes('kulfi')) && d.category === 'Desserts') score += 5;
+
+        if (budget !== null) {
+          if (d.numericPrice <= budget) {
+            score += 5;
+          } else {
+            score -= 3;
+          }
+        }
+
+        return { deal: d, score };
+      });
+
+      scored.sort((a, b) => b.score - a.score);
+      const positive = scored.filter((s) => s.score > 0);
+
+      if (positive.length > 0) {
+        const ids = positive.slice(0, 3).map((s) => s.deal.id);
+        const names = positive.slice(0, 2).map((s) => `${s.deal.storeName} (${s.deal.priceLabel})`).join(' and ');
+        return {
+          matchedIds: ids,
+          reply: `Top Ridgeway walk-in picks for "${queryText}": ${names}. Tap any card to view or head in-store to claim.`,
+        };
+      }
+
+      return {
+        matchedIds: candidates.slice(0, 2).map((d) => d.id),
+        reply: `No exact keyword hit for "${queryText}", so here are popular walk-in deals across Ridgeway Plaza right now.`,
+      };
+    }
+
+    // =========================================================================
+    // 7. BUSINESS PORTAL & VERIFICATION FLOW
+    // =========================================================================
+    function openSignupModal() {
+      resetSignupStep1();
+      document.getElementById('signup-modal').classList.remove('hidden');
+    }
+
+    function closeSignupModal() {
+      document.getElementById('signup-modal').classList.add('hidden');
+    }
+
+    function resetSignupStep1() {
+      document.getElementById('signup-step-1').classList.remove('hidden');
+      document.getElementById('signup-step-2').classList.add('hidden');
+    }
+
+    function handleSendVerificationCode(event) {
+      event.preventDefault();
+      const name = document.getElementById('biz-name-input').value.trim();
+      const unit = document.getElementById('biz-unit-input').value.trim();
+      const category = document.getElementById('biz-category-input').value;
+      const contact = document.getElementById('biz-contact-input').value.trim();
+
+      if (!name || !unit || !contact) return;
+
+      pendingSignupDraft = { name, unit, category, contact };
+      document.getElementById('signup-step-1').classList.add('hidden');
+      document.getElementById('signup-step-2').classList.remove('hidden');
+      showToast(`Verification code sent for ${name}`);
+    }
+
+    function handleCompleteVerification(event) {
+      event.preventDefault();
+      const otp = document.getElementById('biz-otp-input').value.trim();
+      if (otp.length < 4 || !pendingSignupDraft) {
+        showToast('Please enter the verification code.');
+        return;
+      }
+
+      const newId = `m-${Date.now()}`;
+      const newMerchant = {
+        id: newId,
+        name: pendingSignupDraft.name,
+        unit: pendingSignupDraft.unit,
+        category: pendingSignupDraft.category,
+        verified: true,
+      };
+      merchants.push(newMerchant);
+      activeMerchantId = newId;
+
+      // Seed an initial starter flyer so the newly verified store appears cleanly
+      deals.push({
+        id: `deal-${Date.now()}`,
+        merchantId: newId,
+        storeName: newMerchant.name,
+        unit: newMerchant.unit,
+        category: newMerchant.category,
+        title: `Grand Walk-In Welcome Special at ${newMerchant.name}`,
+        priceLabel: 'Walk-In Perk',
+        numericPrice: 10,
+        description: `Newly verified Ridgeway Plaza business — stop by ${newMerchant.unit} to claim today's walk-in flyer.`,
+        daysLeft: 14,
+        eyes: 1,
+        likes: 1,
+        likedByUser: false,
+        visualBg: 'from-teal-100 via-emerald-50 to-amber-100',
+        emoji: '🏪',
+        extraOffers: [],
+      });
+
+      pendingSignupDraft = null;
+      document.getElementById('biz-name-input').value = '';
+      document.getElementById('biz-unit-input').value = '';
+      document.getElementById('biz-contact-input').value = '';
+      document.getElementById('biz-otp-input').value = '';
+
+      closeSignupModal();
+      switchView('portal');
+      showToast(`${newMerchant.name} verified & added to Business Portal!`);
+    }
+
+    function switchActiveMerchant(merchantId) {
+      activeMerchantId = merchantId;
+      renderPortal();
+    }
+
+    function renderPortal() {
+      const merchant = merchants.find((m) => m.id === activeMerchantId) || merchants[0];
+      if (!merchant) return;
+      activeMerchantId = merchant.id;
+
+      // Populate merchant switcher dropdown
+      const switcher = document.getElementById('portal-merchant-switcher');
+      switcher.innerHTML = merchants
+        .map(
+          (m) => `<option value="${escapeHtml(m.id)}" ${m.id === merchant.id ? 'selected' : ''}>${escapeHtml(m.name)}</option>`
+        )
+        .join('');
+
+      document.getElementById('portal-business-name').textContent = merchant.name;
+      document.getElementById('portal-business-meta').textContent =
+        `${merchant.unit} · Category: ${merchant.category} · Flat monthly flyer plan ($0 commission)`;
+
+      // Default category in publish form to merchant's category
+      const catSelect = document.getElementById('deal-category-input');
+      if (catSelect) catSelect.value = merchant.category;
+
+      const merchantDeals = deals.filter((d) => d.merchantId === merchant.id);
+      const totalEyes = merchantDeals.reduce((sum, d) => sum + d.eyes, 0);
+      const totalLikes = merchantDeals.reduce((sum, d) => sum + d.likes, 0);
+
+      document.getElementById('portal-total-eyes').textContent = String(totalEyes);
+      document.getElementById('portal-total-likes').textContent = String(totalLikes);
+
+      const listEl = document.getElementById('portal-deals-list');
+      if (merchantDeals.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500 py-3">No flyers published yet for ${escapeHtml(merchant.name)}.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = merchantDeals
+        .slice()
+        .reverse()
+        .map(
+          (d) => `
+          <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold text-slate-900">${escapeHtml(d.title)}</div>
+              <div class="text-xs text-slate-500">${escapeHtml(d.priceLabel)} · ${escapeHtml(d.category)} · ${d.daysLeft} days left (max 14d)</div>
+            </div>
+            <div class="flex items-center gap-3 text-xs font-bold shrink-0">
+              <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">👁️ ${d.eyes} eyes</span>
+              <span class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800">👍 ${d.likes}</span>
+            </div>
+          </div>`
+        )
+        .join('');
+    }
+
+    function handlePublishDeal(event) {
+      event.preventDefault();
+      const merchant = merchants.find((m) => m.id === activeMerchantId) || merchants[0];
+      if (!merchant) return;
+
+      const title = document.getElementById('deal-title-input').value.trim();
+      const priceLabel = document.getElementById('deal-price-input').value.trim();
+      const category = document.getElementById('deal-category-input').value;
+      const daysLeft = Math.min(14, Math.max(1, parseInt(document.getElementById('deal-duration-input').value, 10) || 14));
+      const description = document.getElementById('deal-desc-input').value.trim();
+
+      if (!title || !priceLabel || !description) return;
+
+      const priceNumMatch = priceLabel.match(/(\d+(?:\.\d{1,2})?)/);
+      const numericPrice = priceNumMatch ? parseFloat(priceNumMatch[1]) : 15;
+
+      const categoryEmojiMap = {
+        Chai: '☕',
+        Food: '🍽️',
+        Desserts: '🍨',
+        Clothing: '👕',
+        'Oud & Perfume': '✨',
+        'Dental & Services': '🦷',
+        'Home & Furniture': '🛋️',
+      };
+
+      const newDeal = {
+        id: `deal-${Date.now()}`,
+        merchantId: merchant.id,
+        storeName: merchant.name,
+        unit: merchant.unit,
+        category,
+        title,
+        priceLabel,
+        numericPrice,
+        description,
+        daysLeft,
+        eyes: 1,
+        likes: 0,
+        likedByUser: false,
+        visualBg: 'from-teal-100 via-sky-50 to-amber-100',
+        emoji: categoryEmojiMap[category] || '🏷️',
+        extraOffers: [],
+      };
+
+      deals.push(newDeal);
+      document.getElementById('deal-title-input').value = '';
+      document.getElementById('deal-price-input').value = '';
+      document.getElementById('deal-desc-input').value = '';
+
+      renderPortal();
+      showToast(`Published "${title}" to Ridgeway Plaza Deals!`);
+    }
+
+    // =========================================================================
+    // 8. SAFE ESCAPING & INITIALIZATION
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    }
+
+    // Initial render on page load
+    renderCategoryPills();
+    renderWatchChips();
+    renderDealsFeed();
+    renderPortal();
+  </script>
+</body>
+</html>
